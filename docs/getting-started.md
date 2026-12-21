@@ -43,3 +43,34 @@ python app.py
 - `GET /__djong/docs` — Auto-generated API Explorer (automatically disabled when `DJONG_ENV=production`).
 - `POST /__djong/rpc/<action>` — Automatic Zero-API RPC endpoint for `@app.action(...)`.
 - `POST /__djong/mcp` and `GET /__djong/llms.txt` — Built-in MCP server enabled via `app.enable_mcp()`.
+
+---
+
+## Installation by Operating System
+
+### Windows (PowerShell)
+```powershell
+winget install Python.Python.3.12
+git clone https://github.com/sahabatservice/DjongPY.git
+cd DjongPY
+python -m djongpy.cli doctor
+python -m djongpy.cli test
+```
+
+### macOS (Homebrew)
+```bash
+brew install python@3.12
+git clone https://github.com/sahabatservice/DjongPY.git
+cd DjongPY
+python3 -m djongpy.cli doctor
+python3 -m djongpy.cli test
+```
+
+### Linux (Ubuntu / Debian)
+```bash
+sudo apt-get update && sudo apt-get install -y python3 git
+git clone https://github.com/sahabatservice/DjongPY.git
+cd DjongPY
+python3 -m djongpy.cli doctor
+python3 -m djongpy.cli test
+```
