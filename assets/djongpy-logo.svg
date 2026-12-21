@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" width="520" height="120" role="img" aria-label="DjongPY Logo">
+  <defs>
+    <linearGradient id="bgGradPy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <linearGradient id="sailGradPy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+    <linearGradient id="sailGoldPy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047" />
+      <stop offset="100%" stop-color="#EAB308" />
+    </linearGradient>
+  </defs>
+
+  <!-- Self-contained dark banner for universal contrast on light and dark themes -->
+  <rect x="2" y="2" width="516" height="116" rx="22" fill="url(#bgGradPy)" stroke="#334155" stroke-width="2" />
+
+  <!-- Icon badge -->
+  <rect x="16" y="16" width="88" height="88" rx="18" fill="#1E293B" stroke="#334155" stroke-width="1.5" />
+
+  <!-- Nusantara Djong sails (blue + Python gold) -->
+  <path d="M58 28 L86 66 L58 66 Z" fill="url(#sailGradPy)" />
+  <path d="M52 38 L52 66 L34 66 Z" fill="url(#sailGoldPy)" opacity="0.95" />
+
+  <!-- Multi-layered Djong hull -->
+  <path d="M28 71 L92 71 L83 85 L37 85 Z" fill="#E2E8F0" />
+  <path d="M34 77 L86 77" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round" />
+
+  <!-- Ocean wave -->
+  <path d="M26 92 Q43 86 60 92 T94 92" fill="none" stroke="#38BDF8" stroke-width="2.8" stroke-linecap="round" />
+
+  <!-- Wordmark -->
+  <text x="124" y="68" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="44" font-weight="800" fill="#F8FAFC" letter-spacing="-1">
+    Djong<tspan fill="#FACC15">PY</tspan>
+  </text>
+  <text x="126" y="92" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="12.5" font-weight="600" fill="#94A3B8" letter-spacing="0.6">
+    ZERO-DEPENDENCY FULL-STACK PYTHON
+  </text>
+</svg>

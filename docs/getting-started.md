@@ -1,0 +1,45 @@
+**Languages:** **English** | [Bahasa Indonesia](./id/getting-started.md)
+
+# Getting Started with DjongPY
+
+`DjongPY` is a zero-dependency, batteries-included full-stack reactive Python framework requiring only **Python >= 3.11**.
+
+## Requirements
+
+- **Python 3.11 or newer** (standard library only — `sqlite3`, `hashlib`, `hmac`, `asyncio`, `urllib`, `unittest`).
+- **0 external dependencies**.
+
+## 1. Scaffold a New Project
+
+```bash
+python -m djongpy.cli create my-app
+cd my-app
+python app.py
+```
+
+## 2. CLI Reference
+
+| Command | Description | Example |
+| --- | --- | --- |
+| `djongpy create <dir>` | Scaffold a new DjongPY project | `djongpy create blog-app` |
+| `djongpy dev <entry.py>` | Start app in development mode | `djongpy dev app.py` |
+| `djongpy start <entry.py>` | Start app with `DJONG_ENV=production` | `djongpy start app.py` |
+| `djongpy make:route <name>` | Generate `routes/<name>.py` | `djongpy make:route users` |
+| `djongpy make:model <name>` | Generate `models/<name>_model.py` | `djongpy make:model user` |
+| `djongpy make:controller <name>` | Generate `controllers/<name>_controller.py` | `djongpy make:controller user` |
+| `djongpy make:middleware <name>` | Generate `middlewares/<name>_middleware.py` | `djongpy make:middleware auth` |
+| `djongpy make:plugin <name>` | Generate `plugins/<name>_plugin.py` | `djongpy make:plugin audit` |
+| `djongpy make:module <name>` | Generate `modules/<name>/module.py` | `djongpy make:module billing` |
+| `djongpy make:test <name>` | Generate `tests/test_<name>.py` | `djongpy make:test users` |
+| `djongpy secret [bytes]` | Generate cryptographically secure hex secret | `djongpy secret 32` |
+| `djongpy doctor` | Check Python version and environment health | `djongpy doctor` |
+| `djongpy info` | Print Python, OS, and CPU diagnostics | `djongpy info` |
+| `djongpy test` | Run `unittest` discovery on `./tests` | `djongpy test` |
+
+## 3. Built-in Endpoints
+
+- `GET /__djong/health` — JSON health status, uptime, routes, and registered RPC actions.
+- `GET /__djong/client.js` — Zero-dependency reactive micro-client (`signal`, `computed`, `effect`, `call`).
+- `GET /__djong/docs` — Auto-generated API Explorer (automatically disabled when `DJONG_ENV=production`).
+- `POST /__djong/rpc/<action>` — Automatic Zero-API RPC endpoint for `@app.action(...)`.
+- `POST /__djong/mcp` and `GET /__djong/llms.txt` — Built-in MCP server enabled via `app.enable_mcp()`.
