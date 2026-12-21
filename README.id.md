@@ -1,40 +1,50 @@
-**Bahasa:** [English](./README.md) | **Bahasa Indonesia**
+<p align="right"><a href="./README.md">English</a> | <strong>Bahasa Indonesia</strong></p>
 
-![DjongPY Logo](./assets/djongpy-logo.svg)
+<div align="center">
 
-# DjongPY (v0.1.0)
+<img src="./assets/djongpy-logo.svg" alt="Logo DjongPY" width="280" />
 
-**Framework Python Full-Stack Reaktif, Zero-Dependency, dan Batteries-Included**
+# DjongPY
 
-`DjongPY` membawa filosofi kapal *Djong* Nusantara ke ekosistem Python: **0 external dependencies**, modul batteries-included yang lazy-loaded, Zero-API RPC + schema validator bawaan, SQLite + migrasi native, Auth, Queue/Cron, klien AI, server MCP, serta portabilitas standar **ASGI 3.0** — berjalan native di **Windows, macOS, dan Linux** cukup dengan **Python >= 3.11**.
+**Framework Python full-stack reaktif, zero-dependency, dan batteries-included dengan portabilitas ASGI 3.0.**
+
+[![DjongPY CI](https://github.com/sahabatservice/DjongPY/actions/workflows/ci.yml/badge.svg)](https://github.com/sahabatservice/DjongPY/actions/workflows/ci.yml)
+[![Dokumentasi DjongPY](https://github.com/sahabatservice/DjongPY/actions/workflows/pages.yml/badge.svg)](https://sahabatservice.github.io/DjongPY/id/)
+[![Dependencies: 0](https://img.shields.io/badge/Dependencies-0-16a34a)](./pyproject.toml)
+[![Python >= 3.11](https://img.shields.io/badge/Python-%3E%3D3.11-3776ab)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0284c7)](./LICENSE)
+
+[Docs](https://sahabatservice.github.io/DjongPY/id/) &middot;
+[Playground](https://sahabatservice.github.io/DjongPY/playground.html) &middot;
+[Examples](#mulai-cepat) &middot;
+[Djong Ecosystem Portal](https://sahabatservice.github.io/)
+
+</div>
 
 ---
 
-## Mengapa DjongPY?
+## Ringkasan & Filosofi
 
-| Kemampuan | Stack Flask / FastAPI | Django | **DjongPY** |
-| --- | --- | --- | --- |
-| **External Dependencies** | Puluhan paket eksternal | Monolit berat + plugin | **0 dependencies (stdlib murni)** |
-| **Zero-API RPC + Validator** | Perlu Pydantic + route manual | Perlu DRF / Ninja | **Bawaan (`@app.action` + `s.*`)** |
-| **File-Based Routing** | Manual | `urls.py` manual | **Bawaan (`app.load_routes`)** |
-| **SQLite + Migrasi + CRUD** | Perlu SQLAlchemy + Alembic | ORM bawaan | **Bawaan (`app.sql` + `table()`)** |
-| **Auth, TOTP, CSRF, Rate Limit** | Paket tambahan | Sebagian | **Bawaan (`app.auth`, `secure_headers`, `csrf_protection`, `rate_limit`)** |
-| **Queue, Cache, i18n, AI, MCP** | Celery + Redis + SDK | Paket tambahan | **Bawaan (`app.queue`, `app.cache`, `app.i18n`, `app.ai`, `app.enable_mcp()`)** |
-| **Portabilitas** | ASGI / WSGI | WSGI / ASGI | **HTTP server bawaan (`auto_port`) + ASGI 3.0 (`app.asgi`)** |
+`DjongPY` menyatukan HTTP routing, Zero-API RPC, validasi skema, SQLite native dengan migrasi, transport realtime SSE dan WebSocket, autentikasi, observabilitas, serta dukungan AI/MCP ke dalam satu framework yang dibangun murni di atas standard library Python (`Python >= 3.11`) dengan **0 dependency eksternal**.
+
+Mengambil inspirasi dari kapal samudra [*Djong*](https://id.wikipedia.org/wiki/Djong_(kapal)) Nusantara—yang dibangun dengan lambung berlapis dan pasak kayu tanpa paku besi—`DjongPY` menghilangkan ketergantungan paket pihak ketiga, menerapkan keamanan berlapis secara bawaan, dan berjalan baik di server HTTP bawaan maupun server standar **ASGI 3.0** melalui `app.asgi`.
 
 ---
 
 ## Mulai Cepat
 
 ```python
-from djongpy import create_app, s
+from djongpy import create_app, s, secure_headers, rate_limit
 
-app = create_app(name="API Saya")
+app = create_app(name="DjongPY API")
+app.use(secure_headers(csp=True, hsts=True))
+app.use(rate_limit(window_seconds=60, max_requests=120))
 app.enable_mcp()
+app.enable_telemetry()
 
 @app.get("/")
 def home(ctx):
-    ctx.json({"message": "Halo dari DjongPY"})
+    ctx.json({"ok": True, "message": "Halo dari DjongPY"})
 
 @app.action("users.greet", s.object({"name": s.string().min(2)}))
 def greet(data, ctx):
@@ -44,18 +54,104 @@ if __name__ == "__main__":
     app.listen(8000)
 ```
 
-Jalankan pengujian:
+Jalankan test suite bawaan atau buat proyek baru:
 
 ```bash
 python -m djongpy.cli test
+python -m djongpy.cli create my-app
 ```
 
-## Dokumentasi
+---
 
-- **English:** [Getting Started](./docs/getting-started.md)
-- **Bahasa Indonesia:** [Memulai DjongPY](./docs/id/getting-started.md)
-- **Framework Saudara (JavaScript/Node.js):** [DjongJS](https://github.com/sahabatservice/DjongJS)
+## Kapabilitas Bawaan
+
+| Domain | Kapabilitas | API / Endpoint Utama |
+| --- | --- | --- |
+| **Core & Routing** | Segment router (`:id`, `*`), grup route, file-based routing, Zero-API RPC, validator skema, plugin plug/unplug, HTTP server bawaan & ASGI 3.0 | `create_app`, `app.load_routes`, `@app.action`, `s.*`, `app.plugin`, `app.use_defaults`, `app.asgi` |
+| **UI & SSR** | Escaping HTML anti-XSS, helper `raw()`, renderer halaman SSR, micro-client reaktif ringan untuk browser | `ctx.page`, `render_page`, `escape_html`, `raw`, `/__djong/client.js` |
+| **Keamanan** | Guard SSRF URL, CSP Nonce per-request, HSTS, hashing password `scrypt`, token HMAC-SHA256 dengan pencabutan `jti`, lockout brute-force login, redaksi secret, CSRF, rate limit, RBAC, TOTP 2FA | `is_safe_external_url`, `secure_headers`, `redact_secrets`, `DjongAuth`, `csrf_protection`, `rate_limit`, `create_rbac`, `generate_totp`, `verify_totp` |
+| **Realtime** | Hub Server-Sent Events (SSE) (`LiveHub`), handshake dan encoder/decoder frame WebSocket RFC 6455 | `app.live`, `LiveHub`, `format_sse`, `/__djong/live`, `compute_accept_key`, `encode_frame`, `decode_frame` |
+| **AI & MCP** | Klien AI bawaan (`DjongAI`), server MCP JSON-RPC 2.0 yang mengekspos RPC action sebagai tool, manifes LLM | `app.ai`, `app.enable_mcp()`, `/__djong/mcp`, `/__djong/llms.txt` |
+| **Data & Backend** | DB JSON tertanam, `sqlite3` native + migrasi + `table()`, adapter DB universal, cache TTL, job antrean, i18n, event, webhook HMAC, ekspor CSV/NDJSON, loader `.env` | `app.db`, `app.sql`, `connect_database`, `app.cache`, `app.queue`, `app.i18n`, `DjongEvents`, `DjongWebhooks`, `to_csv`, `to_ndjson`, `load_env` |
+| **Telemetri & Prometheus** | Pelacakan request/error/latensi HTTP dan endpoint eksposisi teks Prometheus | `create_telemetry`, `metrics_plugin`, `app.enable_telemetry()`, `/__djong/metrics` |
+| **Resiliensi** | Mesin status circuit breaker `CLOSED` / `OPEN` / `HALF_OPEN` | `CircuitBreaker`, `CircuitBreakerOpenError` |
+| **Studio UI & DX** | Dashboard Studio bawaan, API explorer, probe kesehatan, `TestClient` in-process, scaffolding & generator CLI | `/__djong/studio`, `/__djong/docs`, `/__djong/health`, `create_test_client`, `python -m djongpy.cli` |
+
+---
+
+## Instalasi (Windows / macOS / Linux)
+
+Hanya membutuhkan **Python >= 3.11** dan Git. Tidak perlu `pip install` paket eksternal.
+
+### Windows (PowerShell)
+
+```powershell
+winget install Python.Python.3.12
+git clone https://github.com/sahabatservice/DjongPY.git
+cd DjongPY
+python -m djongpy.cli doctor
+python -m djongpy.cli test
+```
+
+### macOS (Homebrew)
+
+```bash
+brew install python@3.12
+git clone https://github.com/sahabatservice/DjongPY.git
+cd DjongPY
+python3 -m djongpy.cli doctor
+python3 -m djongpy.cli test
+```
+
+### Linux (Ubuntu / Debian)
+
+```bash
+sudo apt-get update && sudo apt-get install -y python3 git
+git clone https://github.com/sahabatservice/DjongPY.git
+cd DjongPY
+python3 -m djongpy.cli doctor
+python3 -m djongpy.cli test
+```
+
+---
+
+## Dokumentasi & Contoh
+
+- **Situs Dokumentasi:** [sahabatservice.github.io/DjongPY/id/](https://sahabatservice.github.io/DjongPY/id/)
+- **Playground Interaktif:** [sahabatservice.github.io/DjongPY/playground.html](https://sahabatservice.github.io/DjongPY/playground.html)
+- **Proyek Starter CLI:** Jalankan `python -m djongpy.cli create my-app` untuk membuat aplikasi starter siap jalan.
+
+| Panduan | Deskripsi |
+| --- | --- |
+| [Memulai DjongPY](./docs/id/getting-started.md) | Persyaratan, scaffolding proyek, perintah CLI, dan endpoint diagnostik |
+| [Routing & Zero-API RPC](./docs/id/routing-and-rpc.md) | Segment router, grup route, file-based routing, `@app.action`, dan `s.*` |
+| [UI Reaktif & Offline](./docs/id/ui-and-offline.md) | `ctx.page()`, rendering anti-XSS, dan micro-client browser |
+| [Backend Batteries](./docs/id/batteries-backend.md) | `DjongDB`, `DjongSQLite`, `LiveHub`, `DjongAuth`, jobs, cache, i18n, dan AI |
+| [Keamanan & 20 Tahun](./docs/id/security-and-longevity.md) | SSRF, CSP Nonce, HSTS, pencabutan token, lockout brute-force, dan ASGI 3.0 |
+| [Plugin & Ekstensi](./docs/id/plugins-and-extending.md) | Siklus hidup plugin (`app.plugin`, `unplug`, `use_defaults`) |
+| [Referensi API](./docs/id/api-reference.md) | Signature dan opsi modul core, UI, dan batteries |
+| [Deployment](./docs/id/deployment.md) | Env produksi, deployment ASGI, Docker, dan probe kesehatan |
+| [Panduan Migrasi](./docs/id/migration-guides.md) | Migrasi dari Flask, FastAPI, dan Django |
+| [Arsitektur](./docs/id/architecture.md) | Pipeline middleware async, lazy loading batteries, dan portabilitas transport |
+
+---
+
+## Ekosistem Djong
+
+Seluruh proyek di Ekosistem Djong dibangun tanpa dependency eksternal dengan model arsitektur yang konsisten. Lihat matriks lengkap dan benchmark lintas bahasa di [Djong Ecosystem Portal](https://sahabatservice.github.io/).
+
+| Proyek | Runtime / Target | External Deps | Tautan |
+| --- | --- | --- | --- |
+| **DjongJS** | Node.js >= 22 | `0` | [Docs](https://sahabatservice.github.io/DjongJS/id/) · [Playground](https://sahabatservice.github.io/DjongJS/playground.html) · [Source](https://github.com/sahabatservice/DjongJS) |
+| **DjongPY** *(repo ini)* | Python >= 3.11 (ASGI 3.0) | `0` | [Docs](https://sahabatservice.github.io/DjongPY/id/) · [Playground](https://sahabatservice.github.io/DjongPY/playground.html) · [Source](https://github.com/sahabatservice/DjongPY) |
+| **DjongPHP** | PHP >= 8.1 (PSR-4) | `0` | [Docs](https://sahabatservice.github.io/DjongPHP/id/) · [Playground](https://sahabatservice.github.io/DjongPHP/playground.html) · [Source](https://github.com/sahabatservice/DjongPHP) |
+| **DjongNET** | .NET 9 (Pure BCL) | `0` | [Docs](https://sahabatservice.github.io/DjongNET/id/) · [Playground](https://sahabatservice.github.io/DjongNET/playground.html) · [Source](https://github.com/sahabatservice/DjongNET) |
+| **DjongGO** | Go >= 1.23 (`http.Handler`) | `0` | [Docs](https://sahabatservice.github.io/DjongGO/id/) · [Playground](https://sahabatservice.github.io/DjongGO/playground.html) · [Source](https://github.com/sahabatservice/DjongGO) |
+| **DjongRS** | Rust 2021 (Pure `std`) | `0` | [Docs](https://sahabatservice.github.io/DjongRS/id/) · [Playground](https://sahabatservice.github.io/DjongRS/playground.html) · [Source](https://github.com/sahabatservice/DjongRS) |
+| **DjongLang** | Bahasa `.djong` (JS/Py/C11) | `0` | [Docs](https://sahabatservice.github.io/DjongLang/id/) · [Playground](https://sahabatservice.github.io/DjongLang/playground.html) · [Source](https://github.com/sahabatservice/DjongLang) |
+
+---
 
 ## Lisensi
 
-MIT
+Dirilis di bawah [Lisensi MIT](./LICENSE).
