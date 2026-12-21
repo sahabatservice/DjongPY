@@ -36,6 +36,21 @@ DOCS = [
     {"slug": "architecture", "title": "Architecture", "title_id": "Arsitektur"},
 ]
 
+CURRENT_FRAMEWORK = "DjongPY"
+ECOSYSTEM = [
+    {"name": "DjongJS", "repo": "DjongJS", "stack": "Node.js 22+ & Signals"},
+    {"name": "DjongPY", "repo": "DjongPY", "stack": "Python 3.11+ & ASGI 3.0"},
+    {"name": "DjongPHP", "repo": "DjongPHP", "stack": "PHP 8.1+ & 0 Composer"},
+    {"name": "DjongNET", "repo": "DjongNET", "stack": ".NET 9 & 0 NuGet"},
+    {"name": "DjongGO", "repo": "DjongGO", "stack": "Go & Single Binary"},
+    {"name": "DjongRS", "repo": "DjongRS", "stack": "Rust & Pure std"},
+]
+
+
+def ecosystem_url(repo: str, is_id: bool) -> str:
+    """Returns the live GitHub Pages URL for a Djong ecosystem framework."""
+    return f"https://sahabatservice.github.io/{repo}/{'id/' if is_id else ''}"
+
 
 def slugify_heading(text: str) -> str:
     """Builds a URL-safe anchor id from heading text."""
@@ -255,6 +270,18 @@ STYLE = """
     .pager-next { text-align:right; }
     .pager-label { font-size:12px; color:var(--muted); margin-bottom:4px; }
     .pager-title { font-size:15px; font-weight:600; color:var(--accent); }
+    .eco-switcher { margin-top:18px; padding-top:14px; border-top:1px solid var(--border); }
+    .eco-pills { display:flex; flex-wrap:wrap; gap:6px; padding:0 6px; }
+    .eco-pill { display:inline-flex; align-items:center; padding:4px 9px; border-radius:999px; font-size:12px; font-weight:500; text-decoration:none; color:var(--muted); border:1px solid var(--border); background:var(--bg); transition:border-color 0.15s, color 0.15s, background 0.15s; }
+    .eco-pill:hover { color:var(--heading); border-color:#334155; }
+    .eco-pill.active { color:var(--accent); border-color:rgba(56,189,248,0.45); background:var(--accent-soft); font-weight:600; }
+    .eco-section { margin-top:32px; padding-top:24px; border-top:1px solid var(--border); }
+    .eco-heading { margin:0 0 14px; font-size:15px; font-weight:600; color:var(--heading); }
+    .eco-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; }
+    .eco-card { display:flex; flex-direction:column; gap:4px; padding:12px 14px; border:1px solid var(--border); border-radius:10px; background:var(--surface); text-decoration:none; transition:border-color 0.15s, background 0.15s; }
+    .eco-card:hover { border-color:var(--accent); background:rgba(56,189,248,0.05); }
+    .eco-card-name { font-size:14px; font-weight:600; color:var(--accent); }
+    .eco-card-stack { font-size:12px; color:var(--muted); line-height:1.4; }
     .field { display:flex; flex-direction:column; gap:6px; margin:0 0 14px; }
     .field label { font-size:13px; color:var(--muted); }
     .field input, .field textarea { background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 12px; font-family:ui-monospace,Consolas,monospace; font-size:13.5px; }
@@ -323,6 +350,35 @@ def page_shell(*, title: str, lang: str, active_slug: str, body_html: str, prefi
         en_href = f"{prefix}{active_slug}.html"
         id_href = f"{prefix}id/{active_slug}.html"
     playground_href = f"{prefix}playground.html"
+
+    eco_pills = "".join(
+        f'<a href="{ecosystem_url(item["repo"], is_id)}"'
+        + (' class="eco-pill active" aria-current="page"' if item["name"] == CURRENT_FRAMEWORK else ' class="eco-pill" target="_blank" rel="noopener noreferrer"')
+        + f'>{escape_html(item["name"])}</a>'
+        for item in ECOSYSTEM
+    )
+    eco_switcher = (
+        '<div class="eco-switcher">'
+        f'<div class="nav-label">{"Ekosistem Djong" if is_id else "Djong Ecosystem"}</div>'
+        f'<div class="eco-pills">{eco_pills}</div>'
+        "</div>"
+    )
+
+    eco_heading = "Ekosistem Djong — Bahasa Lain" if is_id else "Djong Ecosystem — Other Languages"
+    eco_cards = "".join(
+        f'<a class="eco-card" href="{ecosystem_url(item["repo"], is_id)}" target="_blank" rel="noopener noreferrer">'
+        f'<span class="eco-card-name">{escape_html(item["name"])}</span>'
+        f'<span class="eco-card-stack">{escape_html(item["stack"])}</span></a>'
+        for item in ECOSYSTEM
+        if item["name"] != CURRENT_FRAMEWORK
+    )
+    eco_grid = (
+        f'<section class="eco-section" aria-label="{escape_html(eco_heading)}">'
+        f'<h2 class="eco-heading">{escape_html(eco_heading)}</h2>'
+        f'<div class="eco-grid">{eco_cards}</div>'
+        "</section>"
+    )
+
     return f"""<!doctype html>
 <html lang="{lang}">
 <head>
@@ -337,6 +393,7 @@ def page_shell(*, title: str, lang: str, active_slug: str, body_html: str, prefi
     <a class="brand" href="{prefix}{lang_dir}index.html"><img src="{prefix}assets/djongpy-logo.svg" alt="DjongPY" /></a>
     <div class="nav-label">{"Dokumentasi" if is_id else "Documentation"}</div>
     <ul>{nav}</ul>
+    {eco_switcher}
     <div class="sidebar-footer">
       <a href="{playground_href}">Playground</a>
       <a href="{REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
@@ -353,6 +410,7 @@ def page_shell(*, title: str, lang: str, active_slug: str, body_html: str, prefi
     </div>
     <article>{body_html}</article>
     {pager}
+    {eco_grid}
   </main>
   <script>{COPY_SCRIPT}{extra_script}</script>
 </body>
