@@ -2,12 +2,26 @@
 
 # Memulai DjongPY
 
+[![PyPI](https://img.shields.io/pypi/v/djongpy?style=flat-square&color=3775A9)](https://pypi.org/project/djongpy/)
+
 `DjongPY` adalah framework Python full-stack reaktif yang zero-dependency dan batteries-included — cukup membutuhkan **Python >= 3.11**.
 
 ## Persyaratan
 
 - **Python 3.11 atau lebih baru** (hanya memakai standard library bawaan Python).
 - **0 external dependencies**.
+
+## Instalasi
+
+Pasang `djongpy` dari [PyPI](https://pypi.org/project/djongpy/) atau buat proyek baru secara langsung:
+
+```bash
+pip install djongpy
+```
+
+```bash
+npx create-djong my-app --lang py
+```
 
 ## 1. Membuat Project Baru
 

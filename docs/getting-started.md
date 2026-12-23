@@ -2,12 +2,26 @@
 
 # Getting Started with DjongPY
 
+[![PyPI](https://img.shields.io/pypi/v/djongpy?style=flat-square&color=3775A9)](https://pypi.org/project/djongpy/)
+
 `DjongPY` is a zero-dependency, batteries-included full-stack reactive Python framework requiring only **Python >= 3.11**.
 
 ## Requirements
 
 - **Python 3.11 or newer** (standard library only — `sqlite3`, `hashlib`, `hmac`, `asyncio`, `urllib`, `unittest`).
 - **0 external dependencies**.
+
+## Installation
+
+Install `djongpy` from [PyPI](https://pypi.org/project/djongpy/) or scaffold a new application directly:
+
+```bash
+pip install djongpy
+```
+
+```bash
+npx create-djong my-app --lang py
+```
 
 ## 1. Scaffold a New Project
 

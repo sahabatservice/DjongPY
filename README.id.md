@@ -8,12 +8,14 @@
 
 **Framework Python full-stack reaktif, zero-dependency, dan batteries-included dengan portabilitas ASGI 3.0.**
 
+[![PyPI](https://img.shields.io/pypi/v/djongpy?style=flat-square&color=3775A9)](https://pypi.org/project/djongpy/)
 [![DjongPY CI](https://github.com/sahabatservice/DjongPY/actions/workflows/ci.yml/badge.svg)](https://github.com/sahabatservice/DjongPY/actions/workflows/ci.yml)
 [![Dokumentasi DjongPY](https://github.com/sahabatservice/DjongPY/actions/workflows/pages.yml/badge.svg)](https://sahabatservice.github.io/DjongPY/id/)
 [![Dependencies: 0](https://img.shields.io/badge/Dependencies-0-16a34a)](./pyproject.toml)
 [![Python >= 3.11](https://img.shields.io/badge/Python-%3E%3D3.11-3776ab)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0284c7)](./LICENSE)
 
+[PyPI](https://pypi.org/project/djongpy/) &middot;
 [Docs](https://sahabatservice.github.io/DjongPY/id/) &middot;
 [Playground](https://sahabatservice.github.io/DjongPY/playground.html) &middot;
 [Examples](#mulai-cepat) &middot;
@@ -81,9 +83,23 @@ python -m djongpy.cli create my-app
 
 ## Instalasi (Windows / macOS / Linux)
 
-Hanya membutuhkan **Python >= 3.11** dan Git. Tidak perlu `pip install` paket eksternal.
+Membutuhkan **Python >= 3.11** dengan **0 dependency runtime eksternal**.
 
-### Windows (PowerShell)
+### Package Manager (PyPI)
+
+Pasang langsung dari [PyPI](https://pypi.org/project/djongpy/) atau buat proyek baru dengan `create-djong`:
+
+```bash
+pip install djongpy
+```
+
+```bash
+npx create-djong my-app --lang py
+```
+
+### Dari Source
+
+#### Windows (PowerShell)
 
 ```powershell
 winget install Python.Python.3.12
@@ -93,7 +109,7 @@ python -m djongpy.cli doctor
 python -m djongpy.cli test
 ```
 
-### macOS (Homebrew)
+#### macOS (Homebrew)
 
 ```bash
 brew install python@3.12
@@ -103,7 +119,7 @@ python3 -m djongpy.cli doctor
 python3 -m djongpy.cli test
 ```
 
-### Linux (Ubuntu / Debian)
+#### Linux (Ubuntu / Debian)
 
 ```bash
 sudo apt-get update && sudo apt-get install -y python3 git
