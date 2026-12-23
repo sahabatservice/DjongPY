@@ -8,6 +8,7 @@ blocks, a playground page, and `index.html` entry points for both languages.
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import sys
@@ -20,6 +21,7 @@ if str(ROOT) not in sys.path:
 from djongpy.ui.ssr import escape_html  # noqa: E402
 
 OUT = ROOT / "dist-site"
+SITE_BASE = "https://sahabatservice.github.io/DjongPY"
 REPO_URL = "https://github.com/sahabatservice/DjongPY"
 
 # Ordered navigation manifest shared by the English and Indonesian builds
@@ -311,7 +313,95 @@ COPY_SCRIPT = """
 """
 
 
-def page_shell(*, title: str, lang: str, active_slug: str, body_html: str, prefix: str, extra_script: str = "") -> str:
+def extract_description(md: str, fallback: str) -> str:
+    """Extracts a concise plain-text description from Markdown content."""
+    lines = md.replace("\r\n", "\n").split("\n")
+    in_fence = False
+    parts: list[str] = []
+    for raw in lines:
+        t = raw.strip()
+        if t.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if not t:
+            if parts:
+                break
+            continue
+        if re.match(r"^(#{1,6}\s|>|[-*]\s|\d+\.\s|\||---|\*\*\*|___|\*\*Languages:|\*\*Bahasa:)", t):
+            if parts:
+                break
+            continue
+        parts.append(t)
+    plain = " ".join(parts)
+    plain = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", plain)
+    plain = re.sub(r"`([^`]+)`", r"\1", plain)
+    plain = re.sub(r"\*\*([^*]+)\*\*", r"\1", plain)
+    plain = re.sub(r"\*([^*]+)\*", r"\1", plain)
+    plain = re.sub(r"\s+", " ", plain).strip()
+    text = plain or fallback
+    return f"{text[:157].rstrip()}..." if len(text) > 160 else text
+
+
+def build_seo_head(*, title: str, description: str, lang: str, page_path: str, en_path: str, id_path: str) -> str:
+    """Builds SEO, Open Graph, Twitter Card, hreflang, and JSON-LD tags for `<head>`."""
+    full_title = f"{title} — DjongPY"
+    canonical_url = f"{SITE_BASE}/{page_path}"
+    en_url = f"{SITE_BASE}/{en_path}"
+    id_url = f"{SITE_BASE}/{id_path}"
+    json_ld = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "SoftwareApplication",
+                "name": "DjongPY",
+                "applicationCategory": "DeveloperApplication",
+                "operatingSystem": "Cross-platform",
+                "url": f"{SITE_BASE}/",
+                "codeRepository": REPO_URL,
+                "license": "https://opensource.org/licenses/MIT",
+                "programmingLanguage": "Python",
+                "description": "Zero-dependency Python 3.11+ ASGI 3.0 full-stack framework with Zero-API RPC, SSR, reactive Signals, and offline-first support.",
+            },
+            {
+                "@type": "TechArticle",
+                "headline": full_title,
+                "description": description,
+                "url": canonical_url,
+                "inLanguage": lang,
+                "isPartOf": {
+                    "@type": "WebSite",
+                    "name": "DjongPY Documentation",
+                    "url": f"{SITE_BASE}/",
+                },
+                "about": {
+                    "@type": "SoftwareApplication",
+                    "name": "DjongPY",
+                },
+            },
+        ],
+    }
+    json_ld_script = json.dumps(json_ld, ensure_ascii=False).replace("<", "\\u003c")
+    return "\n".join([
+        f'  <meta name="description" content="{escape_html(description)}" />',
+        f'  <link rel="canonical" href="{escape_html(canonical_url)}" />',
+        f'  <link rel="alternate" hreflang="en" href="{escape_html(en_url)}" />',
+        f'  <link rel="alternate" hreflang="id" href="{escape_html(id_url)}" />',
+        f'  <link rel="alternate" hreflang="x-default" href="{escape_html(en_url)}" />',
+        '  <meta property="og:type" content="article" />',
+        f'  <meta property="og:title" content="{escape_html(full_title)}" />',
+        f'  <meta property="og:description" content="{escape_html(description)}" />',
+        f'  <meta property="og:url" content="{escape_html(canonical_url)}" />',
+        '  <meta property="og:site_name" content="DjongPY" />',
+        '  <meta name="twitter:card" content="summary" />',
+        f'  <meta name="twitter:title" content="{escape_html(full_title)}" />',
+        f'  <meta name="twitter:description" content="{escape_html(description)}" />',
+        f'  <script type="application/ld+json">{json_ld_script}</script>',
+    ])
+
+
+def page_shell(*, title: str, lang: str, active_slug: str, body_html: str, prefix: str, description: str = "", extra_script: str = "") -> str:
     """Wraps rendered HTML in the shared sidebar, topbar, and pager layout."""
     is_id = lang == "id"
     lang_dir = "id/" if is_id else ""
@@ -379,6 +469,24 @@ def page_shell(*, title: str, lang: str, active_slug: str, body_html: str, prefi
         "</section>"
     )
 
+    if active_slug == "playground":
+        page_path = "playground.html"
+        en_path = "playground.html"
+        id_path = "id/getting-started.html"
+    else:
+        page_path = f"{lang_dir}{active_slug}.html"
+        en_path = f"{active_slug}.html"
+        id_path = f"id/{active_slug}.html"
+
+    seo_head = build_seo_head(
+        title=title,
+        description=description or f"{title} documentation for DjongPY, a zero-dependency Python 3.11+ ASGI 3.0 framework.",
+        lang=lang,
+        page_path=page_path,
+        en_path=en_path,
+        id_path=id_path,
+    )
+
     return f"""<!doctype html>
 <html lang="{lang}">
 <head>
@@ -386,6 +494,7 @@ def page_shell(*, title: str, lang: str, active_slug: str, body_html: str, prefi
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" type="image/svg+xml" href="{prefix}assets/favicon.svg" />
   <title>{escape_html(title)} — DjongPY</title>
+{seo_head}
   <style>{STYLE}</style>
 </head>
 <body>
@@ -475,11 +584,25 @@ def build() -> None:
         en_md = (ROOT / "docs" / f"{doc['slug']}.md").read_text(encoding="utf-8")
         id_md = (ROOT / "docs" / "id" / f"{doc['slug']}.md").read_text(encoding="utf-8")
         (OUT / f"{doc['slug']}.html").write_text(
-            page_shell(title=doc["title"], lang="en", active_slug=doc["slug"], body_html=render_markdown(en_md), prefix="./"),
+            page_shell(
+                title=doc["title"],
+                lang="en",
+                active_slug=doc["slug"],
+                body_html=render_markdown(en_md),
+                prefix="./",
+                description=extract_description(en_md, f"{doc['title']} — DjongPY zero-dependency Python 3.11+ ASGI 3.0 framework documentation."),
+            ),
             encoding="utf-8",
         )
         (OUT / "id" / f"{doc['slug']}.html").write_text(
-            page_shell(title=doc["title_id"], lang="id", active_slug=doc["slug"], body_html=render_markdown(id_md), prefix="../"),
+            page_shell(
+                title=doc["title_id"],
+                lang="id",
+                active_slug=doc["slug"],
+                body_html=render_markdown(id_md),
+                prefix="../",
+                description=extract_description(id_md, f"{doc['title_id']} — Dokumentasi DjongPY, framework Python 3.11+ ASGI 3.0 tanpa dependensi."),
+            ),
             encoding="utf-8",
         )
 
@@ -489,9 +612,94 @@ def build() -> None:
 
     # Playground page (English, linked from every page)
     (OUT / "playground.html").write_text(
-        page_shell(title="Playground", lang="en", active_slug="playground", body_html=PLAYGROUND_BODY, prefix="./", extra_script=PLAYGROUND_SCRIPT),
+        page_shell(
+            title="Playground",
+            lang="en",
+            active_slug="playground",
+            body_html=PLAYGROUND_BODY,
+            prefix="./",
+            description="Interactive DjongPY Playground for calling local Zero-API RPC actions and exploring /__djong/docs.",
+            extra_script=PLAYGROUND_SCRIPT,
+        ),
         encoding="utf-8",
     )
+
+    # Emit GEO / SEO discovery artifacts: robots.txt, sitemap.xml, llms.txt
+    robots_txt = "\n".join([
+        "User-agent: *",
+        "Allow: /",
+        "",
+        "User-agent: GPTBot",
+        "Allow: /",
+        "",
+        "User-agent: OAI-SearchBot",
+        "Allow: /",
+        "",
+        "User-agent: ClaudeBot",
+        "Allow: /",
+        "",
+        "User-agent: PerplexityBot",
+        "Allow: /",
+        "",
+        "User-agent: Google-Extended",
+        "Allow: /",
+        "",
+        f"Sitemap: {SITE_BASE}/sitemap.xml",
+        "",
+    ])
+    (OUT / "robots.txt").write_text(robots_txt, encoding="utf-8")
+
+    sitemap_urls = [
+        f"{SITE_BASE}/",
+        f"{SITE_BASE}/id/",
+        *(f"{SITE_BASE}/{d['slug']}.html" for d in DOCS),
+        *(f"{SITE_BASE}/id/{d['slug']}.html" for d in DOCS),
+        f"{SITE_BASE}/playground.html",
+    ]
+    sitemap_xml = "\n".join([
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        *(f"  <url><loc>{escape_html(u)}</loc></url>" for u in sitemap_urls),
+        "</urlset>",
+        "",
+    ])
+    (OUT / "sitemap.xml").write_text(sitemap_xml, encoding="utf-8")
+
+    llms_txt = "\n".join([
+        "# DjongPY",
+        "",
+        "> Zero-dependency Python 3.11+ ASGI 3.0 full-stack framework with Zero-API RPC, SSR, reactive Signals, offline-first support, and 20-year longevity architecture.",
+        "",
+        "- Dependencies: 0 third-party PyPI dependencies (pure Python 3.11+ standard library)",
+        f"- Website: {SITE_BASE}/",
+        f"- Repository: {REPO_URL}",
+        "- Ecosystem Hub: https://sahabatservice.github.io/",
+        "",
+        "## Core Capabilities",
+        "",
+        "- Native ASGI 3.0 application server and HTTP routing using only the Python standard library",
+        "- Zero-API RPC with built-in `/__djong/docs` interactive API Explorer",
+        "- Server-Side Rendering (SSR), reactive Signals UI, and offline-first client support",
+        "- Built-in backend batteries: SQLite, authentication, sessions, CORS, rate limiting, and security headers",
+        "- Plugin architecture and 20-year longevity design",
+        "",
+        "## Documentation (English)",
+        "",
+        *(f"- [{d['title']}]({SITE_BASE}/{d['slug']}.html)" for d in DOCS),
+        f"- [Playground]({SITE_BASE}/playground.html)",
+        "",
+        "## Documentation (Bahasa Indonesia)",
+        "",
+        *(f"- [{d['title_id']}]({SITE_BASE}/id/{d['slug']}.html)" for d in DOCS),
+        "",
+        "## Djong Ecosystem",
+        "",
+        "- [Djong Ecosystem Hub](https://sahabatservice.github.io/)",
+        *(f"- [{item['name']}](https://sahabatservice.github.io/{item['repo']}/): {item['stack']}" for item in ECOSYSTEM),
+        "",
+    ])
+    (OUT / "llms.txt").write_text(llms_txt, encoding="utf-8")
+
     print(f"[DjongPY] Static GitHub Pages site built in {OUT}")
 
 
