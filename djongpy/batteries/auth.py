@@ -21,6 +21,7 @@ class DjongAuth:
         max_attempts: int = 5,
         lockout_seconds: int = 900,
     ) -> None:
+        """Initializes the auth helper with a signing secret and brute-force lockout limits."""
         self.secret = (secret or secrets.token_hex(32)).encode("utf-8")
         self.max_attempts = max_attempts
         self.lockout_seconds = lockout_seconds

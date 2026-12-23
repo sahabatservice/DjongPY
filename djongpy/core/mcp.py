@@ -31,9 +31,11 @@ def mount_mcp(app: Any) -> None:
     """Mounts `/__djong/mcp` (JSON-RPC 2.0) and `/__djong/llms.txt` on `app`."""
 
     def llms_handler(ctx: Any) -> None:
+        """Responds with the plain-text `/__djong/llms.txt` application manifest."""
         ctx.text(build_llms_txt(app))
 
     async def mcp_handler(ctx: Any) -> None:
+        """Handles MCP JSON-RPC 2.0 requests (`initialize`, `tools/list`, `tools/call`)."""
         payload = ctx.body if isinstance(ctx.body, dict) else {}
         req_id = payload.get("id")
         method = payload.get("method", "")

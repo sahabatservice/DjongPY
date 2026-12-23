@@ -21,6 +21,7 @@ class Router:
     """Fast, zero-dependency segment router."""
 
     def __init__(self) -> None:
+        """Initializes an empty route table."""
         self.routes: list[RouteEntry] = []
 
     def add(

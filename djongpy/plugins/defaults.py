@@ -8,6 +8,7 @@ from djongpy.batteries.security import cors, logger, rate_limit, secure_headers
 
 
 def security_plugin(extra_headers: dict[str, str] | None = None) -> dict[str, Any]:
+    """Creates the built-in OWASP security headers plugin."""
     return {
         "name": "djong:security",
         "version": "0.1.0",
@@ -16,6 +17,7 @@ def security_plugin(extra_headers: dict[str, str] | None = None) -> dict[str, An
 
 
 def rate_limit_plugin(window_seconds: int = 60, max_requests: int = 100) -> dict[str, Any]:
+    """Creates the built-in sliding-window rate limiter plugin."""
     return {
         "name": "djong:rate-limit",
         "version": "0.1.0",
@@ -27,6 +29,7 @@ def rate_limit_plugin(window_seconds: int = 60, max_requests: int = 100) -> dict
 
 
 def cors_plugin(origin: str = "*") -> dict[str, Any]:
+    """Creates the built-in CORS middleware plugin."""
     return {
         "name": "djong:cors",
         "version": "0.1.0",
@@ -35,6 +38,7 @@ def cors_plugin(origin: str = "*") -> dict[str, Any]:
 
 
 def logger_plugin() -> dict[str, Any]:
+    """Creates the built-in structured request logger plugin."""
     return {
         "name": "djong:logger",
         "version": "0.1.0",

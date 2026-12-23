@@ -21,6 +21,7 @@ class DjongAI:
         model: str = "gpt-4o-mini",
         timeout: float = 30.0,
     ) -> None:
+        """Initializes the AI client with API credentials, endpoint URL, default model, and timeout."""
         self.api_key = api_key or os.environ.get("OPENAI_API_KEY", "")
         self.base_url = (base_url or os.environ.get("AI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
         self.model = model

@@ -12,6 +12,7 @@ class DjongDB:
     """Zero-dependency reactive JSON collection store with optional disk persistence."""
 
     def __init__(self, file_path: str | Path | None = None) -> None:
+        """Initializes the document store and loads existing JSON data from `file_path` if present."""
         self.file_path = Path(file_path) if file_path else None
         self._data: dict[str, list[dict[str, Any]]] = {}
         self._listeners: dict[str, list[Callable[[str, Any], None]]] = {}
@@ -24,12 +25,14 @@ class DjongDB:
                 self._data = {}
 
     def _persist(self) -> None:
+        """Writes the current in-memory collections to `file_path` when disk persistence is enabled."""
         if not self.file_path:
             return
         self.file_path.parent.mkdir(parents=True, exist_ok=True)
         self.file_path.write_text(json.dumps(self._data, indent=2), encoding="utf-8")
 
     def _emit(self, collection: str, event: str, payload: Any) -> None:
+        """Notifies all registered listeners for `collection` of a mutation event."""
         for cb in self._listeners.get(collection, []):
             cb(event, payload)
 
@@ -38,6 +41,7 @@ class DjongDB:
         self._listeners.setdefault(collection, []).append(callback)
 
         def unsubscribe() -> None:
+            """Removes the registered listener from `collection`."""
             lst = self._listeners.get(collection, [])
             if callback in lst:
                 lst.remove(callback)

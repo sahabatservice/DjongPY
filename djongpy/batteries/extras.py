@@ -20,19 +20,23 @@ class DjongEvents:
     """In-process pub/sub event bus supporting wildcard patterns (e.g., `user.*`)."""
 
     def __init__(self) -> None:
+        """Initializes an empty event bus."""
         self._listeners: list[tuple[str, Callable[[str, Any], None]]] = []
 
     def on(self, pattern: str, callback: Callable[[str, Any], None]) -> Callable[[], None]:
+        """Registers `callback` for events matching `pattern` and returns an unsubscribe function."""
         entry = (pattern, callback)
         self._listeners.append(entry)
 
         def off() -> None:
+            """Unregisters the associated event listener."""
             if entry in self._listeners:
                 self._listeners.remove(entry)
 
         return off
 
     def emit(self, event: str, payload: Any = None) -> int:
+        """Dispatches `event` with `payload` to matching listeners and returns the invocation count."""
         count = 0
         for pattern, cb in list(self._listeners):
             if fnmatch.fnmatch(event, pattern):
@@ -45,11 +49,14 @@ def create_rbac(roles: dict[str, list[str]]) -> dict[str, Any]:
     """Creates a role-based access control helper and middleware factory."""
 
     def can(role: str, permission: str) -> bool:
+        """Returns `True` if `role` has `permission` or a wildcard (`*`) grant."""
         perms = roles.get(role, [])
         return "*" in perms or permission in perms
 
     def require(permission: str) -> Callable[..., Any]:
+        """Creates middleware that enforces `permission` against `ctx.user['role']`."""
         async def middleware(ctx: Any, next_fn: Callable[[], Any]) -> None:
+            """Checks user permission and returns 403 Forbidden if unauthorized."""
             role = (ctx.user or {}).get("role", "guest") if isinstance(ctx.user, dict) else "guest"
             if not can(role, permission):
                 ctx.json({"ok": False, "error": f"Forbidden: missing permission '{permission}'"}, 403)

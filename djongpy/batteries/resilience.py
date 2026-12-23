@@ -26,6 +26,7 @@ class CircuitBreaker:
         reset_timeout: float = 30.0,
         clock: Callable[[], float] | None = None,
     ) -> None:
+        """Initializes the circuit breaker with failure threshold, reset timeout, and optional clock."""
         if failure_threshold < 1:
             raise ValueError("failure_threshold must be >= 1")
         if reset_timeout < 0:
@@ -65,16 +66,19 @@ class CircuitBreaker:
             self._opened_at = None
 
     def _before_call(self) -> None:
+        """Raises `CircuitBreakerOpenError` if the breaker is currently OPEN."""
         if self.state == self.OPEN:
             raise CircuitBreakerOpenError("Circuit breaker is OPEN")
 
     def _on_success(self) -> None:
+        """Resets failure state and closes the circuit after a successful call."""
         with self._lock:
             self._failure_count = 0
             self._state = self.CLOSED
             self._opened_at = None
 
     def _on_failure(self) -> None:
+        """Records a call failure and opens the circuit when the threshold is reached."""
         with self._lock:
             self._failure_count += 1
             if self._state == self.HALF_OPEN or self._failure_count >= self.failure_threshold:
@@ -85,6 +89,7 @@ class CircuitBreaker:
         """Executes a synchronous or asynchronous callable through the circuit breaker."""
         if inspect.iscoroutinefunction(fn):
             async def _run_async() -> Any:
+                """Awaits the coroutine callable while tracking circuit breaker state."""
                 self._before_call()
                 try:
                     result = await fn(*args, **kwargs)
@@ -105,6 +110,7 @@ class CircuitBreaker:
 
         if inspect.isawaitable(result):
             async def _await_result() -> Any:
+                """Awaits a returned awaitable while updating circuit breaker state."""
                 try:
                     awaited = await result
                 except Exception:

@@ -13,6 +13,7 @@ from djongpy import __version__
 
 
 def _write_if_missing(path: Path, content: str) -> None:
+    """Writes `content` to `path` if the file does not already exist."""
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.exists():
         print(f"[DjongPY] File already exists: {path}")
@@ -22,6 +23,7 @@ def _write_if_missing(path: Path, content: str) -> None:
 
 
 def _cmd_create(args: list[str]) -> int:
+    """Scaffolds a new DjongPY starter project in the target directory."""
     target = Path(args[0] if args else "my-djongpy-app")
     _write_if_missing(
         target / "app.py",
@@ -44,6 +46,7 @@ def _cmd_create(args: list[str]) -> int:
 
 
 def _cmd_make(kind: str, args: list[str]) -> int:
+    """Generates a boilerplate route, model, controller, middleware, plugin, module, view, or test file."""
     if not args:
         print(f"Usage: djongpy make:{kind} <name>")
         return 1
@@ -117,6 +120,7 @@ def _cmd_make(kind: str, args: list[str]) -> int:
 
 
 def _cmd_info() -> int:
+    """Prints DjongPY version, Python runtime, OS, and CPU information."""
     print(f"DjongPY v{__version__}")
     print(f"Python:   {sys.version.split()[0]}")
     print(f"OS:       {platform.system()} {platform.release()} ({platform.machine()})")
@@ -125,6 +129,7 @@ def _cmd_info() -> int:
 
 
 def _cmd_doctor() -> int:
+    """Checks Python version compatibility and environment configuration health."""
     ok = True
     py_ver = sys.version_info
     print(f"[doctor] Python version: {py_ver.major}.{py_ver.minor}.{py_ver.micro} -> {'OK' if py_ver >= (3, 11) else 'UPGRADE (>=3.11)'}")
@@ -137,10 +142,12 @@ def _cmd_doctor() -> int:
 
 
 def _cmd_test() -> int:
+    """Runs Python unittest discovery against the `tests` directory."""
     return subprocess.call([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"])
 
 
 def _print_help() -> None:
+    """Prints CLI usage instructions and available subcommands."""
     print(
         f"DjongPY CLI v{__version__} — Zero-dependency full-stack Python framework\n\n"
         "Usage: djongpy <command> [args]\n\n"
@@ -164,6 +171,7 @@ def _print_help() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Entry point for the `djongpy` command-line interface."""
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in ("-h", "--help", "help"):
         _print_help()

@@ -15,6 +15,7 @@ def serve_static(url_prefix: str, directory: str | Path) -> Callable[..., Any]:
     root_real = os.path.realpath(str(directory))
 
     async def middleware(ctx: Any, next_fn: Callable[[], Any]) -> None:
+        """Serves matching static files under `prefix` while blocking directory traversal."""
         if ctx.method not in ("GET", "HEAD"):
             await next_fn()
             return

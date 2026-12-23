@@ -12,6 +12,8 @@ from typing import Any, Callable
 
 @dataclass(order=True)
 class _QueuedJob:
+    """Internal priority-ordered representation of a queued background job."""
+
     sort_priority: int
     created_at: float
     job_id: str = field(compare=False)
@@ -25,6 +27,7 @@ class DjongJobs:
     """Zero-dependency async background job queue and interval scheduler."""
 
     def __init__(self) -> None:
+        """Initializes empty job handler registries, queues, DLQ, and scheduler state."""
         self._handlers: dict[str, Callable[[Any], Any]] = {}
         self._queue: list[_QueuedJob] = []
         self.dlq: list[dict[str, Any]] = []
@@ -52,9 +55,11 @@ class DjongJobs:
         return job_id
 
     def pause(self) -> None:
+        """Pauses processing of queued jobs."""
         self.paused = True
 
     def resume(self) -> None:
+        """Resumes processing of queued jobs."""
         self.paused = False
 
     def cron(self, name: str, interval_seconds: float, handler: Callable[[], Any]) -> None:

@@ -58,6 +58,7 @@ class Context:
         raw_body: bytes,
         client_ip: str = "127.0.0.1",
     ) -> None:
+        """Initializes request metadata, parsed query parameters, headers, and response state."""
         self.app = app
         self.method = method.upper()
         self.raw_path = raw_path
@@ -80,62 +81,76 @@ class Context:
     # Lazy battery proxies on ctx
     @property
     def db(self) -> DjongDB:
+        """Returns the application's lazy-initialized `DjongDB` instance."""
         return self.app.db
 
     @property
     def sql(self) -> DjongSQLite:
+        """Returns the application's lazy-initialized `DjongSQLite` instance."""
         return self.app.sql
 
     @property
     def auth(self) -> DjongAuth:
+        """Returns the application's lazy-initialized `DjongAuth` instance."""
         return self.app.auth
 
     @property
     def queue(self) -> DjongJobs:
+        """Returns the application's lazy-initialized `DjongJobs` queue."""
         return self.app.queue
 
     @property
     def cache(self) -> DjongCache:
+        """Returns the application's lazy-initialized `DjongCache` instance."""
         return self.app.cache
 
     @property
     def i18n(self) -> DjongI18n:
+        """Returns the application's lazy-initialized `DjongI18n` translator."""
         return self.app.i18n
 
     @property
     def ai(self) -> DjongAI:
+        """Returns the application's lazy-initialized `DjongAI` client."""
         return self.app.ai
 
     @property
     def events(self) -> DjongEvents:
+        """Returns the application's lazy-initialized `DjongEvents` bus."""
         return self.app.events
 
     @property
     def live(self) -> LiveHub:
+        """Returns the application's lazy-initialized `LiveHub` SSE broker."""
         return self.app.live
 
     def json(self, data: Any, status: int = 200) -> None:
+        """Serializes `data` as UTF-8 JSON and sets the HTTP response status."""
         self.status = status
         self.res_headers["content-type"] = "application/json; charset=utf-8"
         self.res_body = json.dumps(data).encode("utf-8")
         self._sent = True
 
     def text(self, content: str, status: int = 200) -> None:
+        """Sets a UTF-8 plain-text HTTP response body and status."""
         self.status = status
         self.res_headers["content-type"] = "text/plain; charset=utf-8"
         self.res_body = content.encode("utf-8")
         self._sent = True
 
     def html(self, markup: str, status: int = 200) -> None:
+        """Sets a UTF-8 HTML HTTP response body and status."""
         self.status = status
         self.res_headers["content-type"] = "text/html; charset=utf-8"
         self.res_body = markup.encode("utf-8")
         self._sent = True
 
     def page(self, *, title: str = "DjongPY", body: str = "", state: dict[str, Any] | None = None, status: int = 200) -> None:
+        """Renders and sends a full HTML page with optional hydrated client state."""
         self.html(render_page(title=title, body=body, state=state), status=status)
 
     def set_cookie(self, cookie_header: str) -> None:
+        """Sets the `Set-Cookie` response header."""
         self.res_headers["set-cookie"] = cookie_header
 
 
@@ -143,21 +158,26 @@ class _RouteGroup:
     """Scoped route group sharing a URL prefix and middlewares."""
 
     def __init__(self, app: "DjongApp", prefix: str, middlewares: list[Callable[..., Any]]) -> None:
+        """Initializes a route group bound to `app`, `prefix`, and shared `middlewares`."""
         self._app = app
         self._prefix = "/" + prefix.strip("/")
         self._middlewares = list(middlewares)
 
     def _join(self, pattern: str) -> str:
+        """Joins the group prefix with a relative route `pattern`."""
         clean = pattern.strip("/")
         return f"{self._prefix}/{clean}" if clean else self._prefix
 
     def route(self, method: str, pattern: str, handler: Callable[..., Any], middlewares: list[Callable[..., Any]] | None = None) -> Any:
+        """Registers a route under the group prefix with combined group and route middlewares."""
         return self._app.route(method, self._join(pattern), handler, middlewares=[*self._middlewares, *(middlewares or [])])
 
     def get(self, pattern: str, handler: Callable[..., Any], middlewares: list[Callable[..., Any]] | None = None) -> Any:
+        """Registers a GET route under the group prefix."""
         return self.route("GET", pattern, handler, middlewares)
 
     def post(self, pattern: str, handler: Callable[..., Any], middlewares: list[Callable[..., Any]] | None = None) -> Any:
+        """Registers a POST route under the group prefix."""
         return self.route("POST", pattern, handler, middlewares)
 
 
@@ -174,6 +194,7 @@ class DjongApp:
         db_file: str | None = None,
         sqlite_path: str = ":memory:",
     ) -> None:
+        """Initializes the application runtime, router, middleware pipeline, and lazy batteries."""
         self.name = name
         self._secret = secret or os.environ.get("DJONG_SECRET")
         self.max_body_bytes = max_body_bytes
@@ -208,54 +229,63 @@ class DjongApp:
     # --- Lazy battery properties ---
     @property
     def db(self) -> DjongDB:
+        """Lazily initializes and returns the embedded JSON document store (`DjongDB`)."""
         if self._db is None:
             self._db = DjongDB(self._db_file)
         return self._db
 
     @property
     def sql(self) -> DjongSQLite:
+        """Lazily initializes and returns the SQLite database helper (`DjongSQLite`)."""
         if self._sql is None:
             self._sql = DjongSQLite(self._sqlite_path)
         return self._sql
 
     @property
     def auth(self) -> DjongAuth:
+        """Lazily initializes and returns the authentication helper (`DjongAuth`)."""
         if self._auth is None:
             self._auth = DjongAuth(self._secret)
         return self._auth
 
     @property
     def queue(self) -> DjongJobs:
+        """Lazily initializes and returns the background job queue (`DjongJobs`)."""
         if self._queue is None:
             self._queue = DjongJobs()
         return self._queue
 
     @property
     def cache(self) -> DjongCache:
+        """Lazily initializes and returns the in-memory TTL cache (`DjongCache`)."""
         if self._cache is None:
             self._cache = DjongCache()
         return self._cache
 
     @property
     def i18n(self) -> DjongI18n:
+        """Lazily initializes and returns the internationalization helper (`DjongI18n`)."""
         if self._i18n is None:
             self._i18n = DjongI18n()
         return self._i18n
 
     @property
     def ai(self) -> DjongAI:
+        """Lazily initializes and returns the AI chat client (`DjongAI`)."""
         if self._ai is None:
             self._ai = DjongAI()
         return self._ai
 
     @property
     def events(self) -> DjongEvents:
+        """Lazily initializes and returns the wildcard event bus (`DjongEvents`)."""
         if self._events is None:
             self._events = DjongEvents()
         return self._events
 
     @property
     def live(self) -> LiveHub:
+        """Lazily initializes and returns the SSE realtime pub/sub hub (`LiveHub`)."""
         if self._live is None:
             self._live = LiveHub()
         return self._live
@@ -267,13 +297,16 @@ class DjongApp:
 
     # --- Middleware & Plugins ---
     def use(self, middleware: Callable[..., Any], *, plugin_name: str | None = None) -> "DjongApp":
+        """Appends a middleware callable to the request pipeline, optionally tagged with `plugin_name`."""
         self._middlewares.append({"fn": middleware, "plugin": plugin_name, "enabled": True})
         return self
 
     def static(self, url_prefix: str, directory: str | Path) -> "DjongApp":
+        """Mounts static file serving middleware for `directory` under `url_prefix`."""
         return self.use(serve_static(url_prefix, directory))
 
     def plugin(self, plugin_def: dict[str, Any]) -> "DjongApp":
+        """Installs a plugin definition dict, replacing any previously installed plugin of the same name."""
         name = plugin_def["name"]
         if name in self._plugins:
             self.unplug(name)
@@ -287,6 +320,7 @@ class DjongApp:
         return self
 
     def disable_plugin(self, name: str) -> bool:
+        """Disables an installed plugin and its middlewares without removing it."""
         if name not in self._plugins:
             return False
         self._plugins[name]["enabled"] = False
@@ -296,6 +330,7 @@ class DjongApp:
         return True
 
     def enable_plugin(self, name: str) -> bool:
+        """Re-enables a previously disabled plugin and its middlewares."""
         if name not in self._plugins:
             return False
         self._plugins[name]["enabled"] = True
@@ -305,6 +340,7 @@ class DjongApp:
         return True
 
     def unplug(self, name: str) -> bool:
+        """Uninstalls a plugin, removes its middlewares, and runs its teardown hook if present."""
         entry = self._plugins.pop(name, None)
         if not entry:
             return False
@@ -314,12 +350,15 @@ class DjongApp:
         return True
 
     def list_plugins(self) -> list[dict[str, Any]]:
+        """Returns metadata dictionaries for all currently installed plugins."""
         return [{"name": p["name"], "version": p["version"], "enabled": p["enabled"]} for p in self._plugins.values()]
 
     def use_defaults(self, options: dict[str, Any] | None = None) -> "DjongApp":
+        """Installs the default plugin bundle according to `options`."""
         return apply_default_plugins(self, options)
 
     def enable_mcp(self) -> "DjongApp":
+        """Mounts the stateless MCP JSON-RPC endpoint and `/__djong/llms.txt` manifest."""
         mount_mcp(self)
         return self
 
@@ -329,49 +368,59 @@ class DjongApp:
         return self
 
     def on_error(self, handler: Callable[[Exception, Context], Any]) -> "DjongApp":
+        """Registers a custom error handler invoked for unhandled request exceptions."""
         self._error_handler = handler
         return self
 
     # --- Routing & RPC ---
     def route(self, method: str, pattern: str, handler: Callable[..., Any], middlewares: list[Callable[..., Any]] | None = None) -> "DjongApp":
+        """Registers a route for `method` and `pattern` with optional per-route middlewares."""
         self.router.add(method, pattern, handler, middlewares=middlewares)
         return self
 
     def get(self, pattern: str, handler: Callable[..., Any] | None = None, middlewares: list[Callable[..., Any]] | None = None) -> Any:
+        """Registers a GET route directly or returns a decorator when `handler` is omitted."""
         if handler is None:
             return lambda fn: (self.route("GET", pattern, fn, middlewares), fn)[1]
         return self.route("GET", pattern, handler, middlewares)
 
     def post(self, pattern: str, handler: Callable[..., Any] | None = None, middlewares: list[Callable[..., Any]] | None = None) -> Any:
+        """Registers a POST route directly or returns a decorator when `handler` is omitted."""
         if handler is None:
             return lambda fn: (self.route("POST", pattern, fn, middlewares), fn)[1]
         return self.route("POST", pattern, handler, middlewares)
 
     def put(self, pattern: str, handler: Callable[..., Any] | None = None, middlewares: list[Callable[..., Any]] | None = None) -> Any:
+        """Registers a PUT route directly or returns a decorator when `handler` is omitted."""
         if handler is None:
             return lambda fn: (self.route("PUT", pattern, fn, middlewares), fn)[1]
         return self.route("PUT", pattern, handler, middlewares)
 
     def patch(self, pattern: str, handler: Callable[..., Any] | None = None, middlewares: list[Callable[..., Any]] | None = None) -> Any:
+        """Registers a PATCH route directly or returns a decorator when `handler` is omitted."""
         if handler is None:
             return lambda fn: (self.route("PATCH", pattern, fn, middlewares), fn)[1]
         return self.route("PATCH", pattern, handler, middlewares)
 
     def delete(self, pattern: str, handler: Callable[..., Any] | None = None, middlewares: list[Callable[..., Any]] | None = None) -> Any:
+        """Registers a DELETE route directly or returns a decorator when `handler` is omitted."""
         if handler is None:
             return lambda fn: (self.route("DELETE", pattern, fn, middlewares), fn)[1]
         return self.route("DELETE", pattern, handler, middlewares)
 
     def group(self, prefix: str, *, middlewares: list[Callable[..., Any]] | None = None) -> _RouteGroup:
+        """Creates a scoped `_RouteGroup` sharing `prefix` and `middlewares`."""
         return _RouteGroup(self, prefix, middlewares or [])
 
     def load_routes(self, routes_dir: str | Path) -> list[str]:
+        """Discovers and registers file-based routes from `routes_dir`."""
         return load_file_routes(self, routes_dir)
 
     def action(self, name: str, schema: BaseSchema | None = None, handler: Callable[..., Any] | None = None) -> Any:
         """Registers a validated Zero-API RPC action at `POST /__djong/rpc/<name>`."""
         if handler is None:
             def decorator(fn: Callable[..., Any]) -> Callable[..., Any]:
+                """Registers `fn` as the handler for the named RPC action."""
                 self.actions[name] = {"schema": schema, "handler": fn}
                 return fn
             return decorator
@@ -385,9 +434,11 @@ class DjongApp:
         terminal: Callable[[Context], Any],
         extra_middlewares: list[Callable[..., Any]] | None = None,
     ) -> None:
+        """Executes enabled global and extra middlewares around `terminal` in onion order."""
         chain = [mw["fn"] for mw in self._middlewares if mw["enabled"]] + list(extra_middlewares or [])
 
         async def dispatch(idx: int) -> None:
+            """Advances middleware execution to index `idx` or invokes `terminal`."""
             if idx < len(chain):
                 res = chain[idx](ctx, lambda: dispatch(idx + 1))
                 if inspect.isawaitable(res):
@@ -400,6 +451,7 @@ class DjongApp:
         await dispatch(0)
 
     def _render_docs_html(self) -> str:
+        """Renders the HTML API Explorer listing registered RPC actions and HTTP routes."""
         rows = "".join(
             f"<li><code>POST /__djong/rpc/{escape_html(name)}</code></li>"
             for name in self.actions
@@ -551,6 +603,7 @@ class DjongApp:
                 ctx.user = self._auth.verify_token(token)
 
         async def terminal(c: Context) -> None:
+            """Dispatches built-in endpoints, RPC actions, and matched application routes."""
             # Built-in endpoints
             if c.method == "GET" and c.path == "/__djong/health":
                 c.json(
@@ -644,6 +697,7 @@ class DjongApp:
             if route_entry.middlewares:
                 # Run per-route middlewares around the route handler
                 async def run_route(idx: int) -> None:
+                    """Executes per-route middleware at `idx` or invokes the route handler."""
                     if idx < len(route_entry.middlewares):
                         res = route_entry.middlewares[idx](c, lambda: run_route(idx + 1))
                         if inspect.isawaitable(res):
@@ -720,6 +774,7 @@ class DjongApp:
     # --- Built-in Zero-Dependency HTTP Server with Auto-Port ---
     @staticmethod
     def _is_port_free(host: str, port: int) -> bool:
+        """Returns `True` if no service is currently accepting TCP connections on `(host, port)`."""
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
             sock.settimeout(0.2)
             return sock.connect_ex((host if host != "0.0.0.0" else "127.0.0.1", port)) != 0
@@ -734,7 +789,10 @@ class DjongApp:
         app = self
 
         class _Handler(BaseHTTPRequestHandler):
+            """HTTP request handler bridging `ThreadingHTTPServer` to `DjongApp.handle_raw_request`."""
+
             def _dispatch(self) -> None:
+                """Reads the incoming HTTP request, dispatches it to `app`, and writes the response."""
                 length = int(self.headers.get("Content-Length", "0") or "0")
                 body = self.rfile.read(length) if length > 0 else b""
                 headers = {k.lower(): v for k, v in self.headers.items()}
@@ -755,14 +813,37 @@ class DjongApp:
                 if self.command != "HEAD":
                     self.wfile.write(res_body)
 
-            def do_GET(self) -> None: self._dispatch()
-            def do_POST(self) -> None: self._dispatch()
-            def do_PUT(self) -> None: self._dispatch()
-            def do_PATCH(self) -> None: self._dispatch()
-            def do_DELETE(self) -> None: self._dispatch()
-            def do_OPTIONS(self) -> None: self._dispatch()
-            def do_HEAD(self) -> None: self._dispatch()
-            def log_message(self, format: str, *args: Any) -> None: pass
+            def do_GET(self) -> None:
+                """Handles HTTP GET requests."""
+                self._dispatch()
+
+            def do_POST(self) -> None:
+                """Handles HTTP POST requests."""
+                self._dispatch()
+
+            def do_PUT(self) -> None:
+                """Handles HTTP PUT requests."""
+                self._dispatch()
+
+            def do_PATCH(self) -> None:
+                """Handles HTTP PATCH requests."""
+                self._dispatch()
+
+            def do_DELETE(self) -> None:
+                """Handles HTTP DELETE requests."""
+                self._dispatch()
+
+            def do_OPTIONS(self) -> None:
+                """Handles HTTP OPTIONS requests."""
+                self._dispatch()
+
+            def do_HEAD(self) -> None:
+                """Handles HTTP HEAD requests."""
+                self._dispatch()
+
+            def log_message(self, format: str, *args: Any) -> None:
+                """Suppresses default `BaseHTTPRequestHandler` stderr access logging."""
+                pass
 
         server = ThreadingHTTPServer((host, chosen_port), _Handler)
         print(f"[DjongPY] {self.name} listening on http://{host}:{chosen_port}")

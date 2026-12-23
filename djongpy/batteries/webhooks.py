@@ -23,6 +23,7 @@ class DjongWebhooks:
         signature_header: str = "X-Djong-Signature",
         timestamp_header: str = "X-Djong-Timestamp",
     ) -> None:
+        """Initializes the webhook helper with signing secret, HTTP timeout, and header names."""
         if not secret:
             raise ValueError("Webhook secret must not be empty")
         self.secret = secret.encode("utf-8")

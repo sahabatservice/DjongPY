@@ -131,6 +131,7 @@ def secure_headers(
         headers.update(extra)
 
     async def middleware(ctx: Any, next_fn: Callable[[], Any]) -> None:
+        """Injects configured security headers and optional CSP nonce onto the response."""
         nonce: str | None = None
         if csp is True or (isinstance(csp, str) and "{nonce}" in csp):
             nonce = secrets.token_urlsafe(16)
@@ -156,6 +157,7 @@ def csrf_protection(allowed_origins: list[str] | None = None) -> Callable[..., A
     allow_set = set(allowed_origins or [])
 
     async def middleware(ctx: Any, next_fn: Callable[[], Any]) -> None:
+        """Rejects unsafe cross-origin state-changing requests with 403 Forbidden."""
         if ctx.method not in safe_methods:
             origin = ctx.headers.get("origin")
             host = ctx.headers.get("host", "")
@@ -180,6 +182,7 @@ def rate_limit(
     buckets: dict[str, tuple[int, float]] = {}
 
     async def middleware(ctx: Any, next_fn: Callable[[], Any]) -> None:
+        """Tracks per-client request counts and rejects excess traffic with 429 Too Many Requests."""
         ip = ctx.headers.get("x-forwarded-for", "").split(",")[0].strip() if trust_proxy else ""
         key = ip or ctx.client_ip or "local"
         now = time.monotonic()
@@ -218,6 +221,7 @@ def cors(
     """Adds CORS headers and handles `OPTIONS` preflight requests."""
 
     async def middleware(ctx: Any, next_fn: Callable[[], Any]) -> None:
+        """Sets CORS response headers and short-circuits OPTIONS preflight requests."""
         ctx.res_headers["access-control-allow-origin"] = origin
         ctx.res_headers["access-control-allow-methods"] = methods
         ctx.res_headers["access-control-allow-headers"] = headers
@@ -240,6 +244,7 @@ def logger(
     """Structured request logger middleware with automatic secret redaction for headers and extra data."""
 
     async def middleware(ctx: Any, next_fn: Callable[[], Any]) -> None:
+        """Measures request duration and emits a secret-redacted structured log entry."""
         start = time.perf_counter()
         await next_fn()
         duration_ms = round((time.perf_counter() - start) * 1000, 2)

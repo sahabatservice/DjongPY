@@ -38,6 +38,7 @@ class LiveHub:
     """In-process channel-based SSE realtime broker supporting subscriptions and replay snapshots."""
 
     def __init__(self, *, max_history: int = 50) -> None:
+        """Initializes the SSE hub with a per-channel history buffer limit."""
         if max_history < 0:
             raise ValueError("max_history must be >= 0")
         self._max_history = max_history

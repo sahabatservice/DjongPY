@@ -24,6 +24,7 @@ def create_telemetry(*, ignore_paths: set[str] | None = None) -> dict[str, Any]:
     }
 
     async def middleware(ctx: Any, next_fn: Callable[[], Any]) -> None:
+        """Records request count, error count, and elapsed duration for non-ignored paths."""
         if ctx.path in ignored:
             await next_fn()
             return
@@ -107,12 +108,14 @@ def metrics_plugin(path: str = "/__djong/metrics") -> dict[str, Any]:
     """DjongPY plugin that installs HTTP telemetry middleware and exposes a Prometheus endpoint."""
 
     def setup(app: Any) -> Callable[[Any], None]:
+        """Installs the telemetry collector and middleware on `app` and returns a teardown callback."""
         telemetry = create_telemetry(ignore_paths={path})
         app._telemetry = telemetry
         app._telemetry_path = path
         app.use(telemetry["middleware"], plugin_name="djong:metrics")
 
         def teardown(a: Any) -> None:
+            """Detaches the telemetry collector from `a` during plugin teardown."""
             if getattr(a, "_telemetry", None) is telemetry:
                 a._telemetry = None
 
