@@ -20,7 +20,7 @@ pip install djongpy
 ```
 
 ```bash
-npx create-djong my-app --lang py
+npx create-djong py my-app
 ```
 
 ## 1. Scaffold a New Project

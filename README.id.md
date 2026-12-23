@@ -94,7 +94,7 @@ pip install djongpy
 ```
 
 ```bash
-npx create-djong my-app --lang py
+npx create-djong py my-app
 ```
 
 ### Dari Source
