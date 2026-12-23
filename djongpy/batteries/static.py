@@ -20,7 +20,14 @@ def serve_static(url_prefix: str, directory: str | Path) -> Callable[..., Any]:
             await next_fn()
             return
 
+        if "\x00" in ctx.raw_path:
+            ctx.json({"ok": False, "error": "Forbidden path"}, 403)
+            return
+
         raw_path = unquote(ctx.raw_path.split("?", 1)[0]).replace("\\", "/")
+        if "\x00" in raw_path:
+            ctx.json({"ok": False, "error": "Forbidden path"}, 403)
+            return
         if raw_path != prefix and not raw_path.startswith(prefix + "/"):
             await next_fn()
             return

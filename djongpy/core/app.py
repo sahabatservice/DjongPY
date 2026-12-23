@@ -150,7 +150,9 @@ class Context:
         self.html(render_page(title=title, body=body, state=state), status=status)
 
     def set_cookie(self, cookie_header: str) -> None:
-        """Sets the `Set-Cookie` response header."""
+        """Sets the `Set-Cookie` response header after rejecting CRLF/NUL characters."""
+        if any(ch in cookie_header for ch in ("\r", "\n", "\x00")):
+            raise ValueError("Invalid control character in Set-Cookie header")
         self.res_headers["set-cookie"] = cookie_header
 
 
@@ -720,9 +722,14 @@ class DjongApp:
                 if inspect.isawaitable(res):
                     await res
             else:
-                ctx.json({"ok": False, "error": str(exc)}, 500)
+                ctx.json({"ok": False, "error": "Internal server error"}, 500)
 
-        return ctx.status, ctx.res_headers, ctx.res_body
+        safe_headers = {
+            k: v
+            for k, v in ctx.res_headers.items()
+            if not any(ch in k or ch in v for ch in ("\r", "\n", "\x00"))
+        }
+        return ctx.status, safe_headers, ctx.res_body
 
     # --- ASGI 3.0 Portable Interface ---
     async def asgi(self, scope: dict[str, Any], receive: Callable[..., Any], send: Callable[..., Any]) -> None:
@@ -794,7 +801,8 @@ class DjongApp:
             def _dispatch(self) -> None:
                 """Reads the incoming HTTP request, dispatches it to `app`, and writes the response."""
                 length = int(self.headers.get("Content-Length", "0") or "0")
-                body = self.rfile.read(length) if length > 0 else b""
+                read_len = min(max(length, 0), app.max_body_bytes + 1)
+                body = self.rfile.read(read_len) if read_len > 0 else b""
                 headers = {k.lower(): v for k, v in self.headers.items()}
                 status, res_headers, res_body = asyncio.run(
                     app.handle_raw_request(

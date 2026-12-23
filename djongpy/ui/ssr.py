@@ -31,7 +31,12 @@ def render_page(
     head: str = "",
 ) -> str:
     """Renders a complete HTML5 SSR document with embedded initial state."""
-    safe_state = json.dumps(state or {}).replace("</", "<\\/")
+    safe_state = (
+        json.dumps(state or {})
+        .replace("&", "\\u0026")
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+    )
     return (
         "<!doctype html>\n"
         '<html lang="en">\n'

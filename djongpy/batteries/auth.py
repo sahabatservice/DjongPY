@@ -158,6 +158,9 @@ class DjongAuth:
         path: str = "/",
     ) -> str:
         """Formats a hardened `Set-Cookie` header string."""
+        for label, val in (("name", name), ("token", token), ("path", path), ("same_site", same_site)):
+            if any(ch in val for ch in ("\r", "\n", "\x00")):
+                raise ValueError(f"Invalid control character in cookie {label}")
         parts = [f"{name}={token}", f"Path={path}", f"Max-Age={max_age}", f"SameSite={same_site}"]
         if http_only:
             parts.append("HttpOnly")

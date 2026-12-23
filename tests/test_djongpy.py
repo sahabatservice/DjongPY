@@ -784,6 +784,70 @@ class TestDjongPYBatteriesAndSecurity(unittest.TestCase):
             else:
                 os.environ["DJONG_ENV"] = prev_env
 
+    def test_security_hardening_sqli_nullbyte_crlf_ssrf_and_500(self) -> None:
+        # 1. SQLite identifier validation rejects SQLi and trailing newline bypass
+        sql = DjongSQLite(":memory:")
+        with self.assertRaises(ValueError):
+            sql.table("users\n")
+        with self.assertRaises(ValueError):
+            sql.table("users; DROP TABLE users;--")
+        sql.close()
+
+        # 2. Static file serving rejects null bytes with 403 instead of crashing with 500
+        with tempfile.TemporaryDirectory() as tmp:
+            pub = Path(tmp)
+            (pub / "ok.txt").write_text("safe", encoding="utf-8")
+            app = create_app()
+            app.static("/assets", pub)
+            client = create_test_client(app)
+            self.assertEqual(client.get("/assets/ok.txt%00.png").status, 403)
+            self.assertEqual(client.get("/assets/ok.txt\x00.png").status, 403)
+
+        # 3. Unhandled 500 errors return generic message without leaking internal exception text
+        app_err = create_app()
+
+        @app_err.get("/boom")
+        def boom(ctx):
+            raise RuntimeError("secret database password leaked")
+
+        res_err = create_test_client(app_err).get("/boom")
+        self.assertEqual(res_err.status, 500)
+        self.assertEqual(res_err.json(), {"ok": False, "error": "Internal server error"})
+        self.assertNotIn("secret database password", res_err.text)
+
+        # 4. CRLF header & cookie injection blocked
+        with self.assertRaises(ValueError):
+            DjongAuth.session_cookie("tok\r\nX-Injected: 1")
+
+        app_crlf = create_app()
+
+        @app_crlf.get("/crlf")
+        def crlf_route(ctx):
+            ctx.res_headers["x-evil"] = "val\r\nSet-Cookie: hacked=1"
+            ctx.res_headers["x-safe"] = "ok"
+            ctx.text("done")
+
+        res_crlf = create_test_client(app_crlf).get("/crlf")
+        self.assertNotIn("x-evil", res_crlf.headers)
+        self.assertEqual(res_crlf.headers.get("x-safe"), "ok")
+
+        # 5. SSRF blocks shorthand, octal, hex IPv4 and control chars
+        for unsafe_url in (
+            "http://127.1/admin",
+            "http://0177.0.0.1/admin",
+            "http://0x7f000001/admin",
+            "http://metadata.google.internal/computeMetadata/v1/",
+            "https://example.com/\r\nX-Injected: 1",
+        ):
+            self.assertFalse(is_safe_external_url(unsafe_url), f"Expected blocked: {unsafe_url}")
+
+        # 6. SSR page state escapes < and > to prevent </script> breakout
+        app_ssr = create_app()
+        app_ssr.get("/page", lambda ctx: ctx.page(title="T", body="", state={"x": "</script><script>alert(1)</script>"}))
+        page_res = create_test_client(app_ssr).get("/page")
+        self.assertNotIn("</script><script>", page_res.text)
+        self.assertIn("\\u003c/script\\u003e", page_res.text)
+
 
 if __name__ == "__main__":
     unittest.main()

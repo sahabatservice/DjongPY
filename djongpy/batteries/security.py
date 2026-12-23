@@ -5,6 +5,7 @@ from __future__ import annotations
 import ipaddress
 import re
 import secrets
+import socket
 import time
 from typing import Any, Callable
 from urllib.parse import urlparse
@@ -49,8 +50,11 @@ def is_safe_external_url(url: str) -> bool:
     """
     if not isinstance(url, str) or not url.strip():
         return False
+    stripped = url.strip()
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in stripped):
+        return False
     try:
-        parsed = urlparse(url.strip())
+        parsed = urlparse(stripped)
     except Exception:
         return False
 
@@ -62,7 +66,13 @@ def is_safe_external_url(url: str) -> bool:
         return False
 
     host = hostname.lower().rstrip(".")
-    if not host or host == "localhost" or host.endswith(".localhost") or host.endswith(".local"):
+    if (
+        not host
+        or host == "localhost"
+        or host.endswith(".localhost")
+        or host.endswith(".local")
+        or host == "metadata.google.internal"
+    ):
         return False
 
     # Reject decimal-encoded IPv4 addresses (e.g. http://2130706433)
@@ -72,6 +82,13 @@ def is_safe_external_url(url: str) -> bool:
         except ValueError:
             return False
         return not _is_blocked_ip(ip_int)
+
+    # Reject hex/octal/shorthand IPv4 encodings (e.g. 0x7f000001, 0177.0.0.1, 127.1)
+    try:
+        packed_v4 = socket.inet_aton(host)
+        return not _is_blocked_ip(ipaddress.IPv4Address(packed_v4))
+    except OSError:
+        pass
 
     try:
         ip = ipaddress.ip_address(host)

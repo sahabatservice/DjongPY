@@ -6,12 +6,12 @@ import re
 import sqlite3
 from typing import Any
 
-_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*\Z")
 
 
 def _safe_ident(name: str) -> str:
     """Validates SQL table/column identifiers to prevent SQL injection."""
-    if not _IDENT_RE.match(name):
+    if not isinstance(name, str) or not _IDENT_RE.fullmatch(name):
         raise ValueError(f"Invalid SQL identifier: {name!r}")
     return name
 
