@@ -25,3 +25,25 @@ COPY . .
 ENV DJONG_ENV=production
 CMD ["python", "app.py"]
 ```
+
+## 4. Production Docker & Compose
+
+The repository ships a hardened, zero-dependency `Dockerfile` and `docker-compose.yml` for production workloads:
+
+- **Zero-dependency runtime**: Uses `python:3.12-slim` standard library only with zero `pip install` steps.
+- **Non-root execution**: Creates and runs as a dedicated unprivileged `djong` system user (`USER djong`).
+- **Production environment**: Configures `DJONG_ENV=production`, `PYTHONDONTWRITEBYTECODE=1`, `PYTHONUNBUFFERED=1`, and `PORT=8000`.
+- **Built-in healthcheck**: Verifies `http://127.0.0.1:8000/__djong/health` every 30 seconds using `urllib.request`.
+
+Start the service with Docker Compose:
+
+```bash
+docker compose up --build -d
+```
+
+Check container status and logs:
+
+```bash
+docker compose ps
+docker compose logs -f
+```
