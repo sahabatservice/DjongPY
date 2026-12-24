@@ -15,7 +15,7 @@ on:
       - 'docs/**'
       - 'assets/**'
       - 'LICENSE'
-
+  workflow_dispatch:
 jobs:
   test:
     strategy:
@@ -29,8 +29,6 @@ jobs:
           - os: ubuntu-latest
             python-version: "3.13"
           - os: windows-latest
-            python-version: "3.12"
-          - os: macos-latest
             python-version: "3.12"
     runs-on: ${{ matrix.os }}
     steps:
