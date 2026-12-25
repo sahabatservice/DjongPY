@@ -51,7 +51,7 @@ from djongpy.core.testing import TestClient, create_test_client
 from djongpy.plugins.defaults import cors_plugin, logger_plugin, rate_limit_plugin, security_plugin
 from djongpy.ui.ssr import escape_html, raw, render_page
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "__version__",

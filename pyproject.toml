@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "djongpy"
-version = "0.1.0"
+version = "0.1.1"
 description = "Zero-dependency, batteries-included full-stack reactive Python framework with built-in RPC, SQLite, Auth, Queue, AI, MCP, and ASGI portability."
 readme = "README.md"
 license = { text = "MIT" }
